@@ -4,8 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-import { createServer as createViteServer } from 'vite';
+import { rateLimit } from 'express-rate-limit';
 import { getAIProvider, isGeminiConfigured, MODELS } from './server/providers/aiProvider.ts';
 import { getVoiceProvider } from './server/providers/voiceProvider.ts';
 import { attachLiveVoiceBridge } from './server/liveBridge.ts';
@@ -23,6 +22,8 @@ import type { MemoryItem } from './packages/shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
+// On Netlify Server the static frontend is served by the CDN, so only API + WebSocket routes run here.
+const API_ONLY = process.env.RAFIQ_API_ONLY === '1';
 
 async function bootstrap() {
   const app = express();
@@ -329,9 +330,13 @@ async function bootstrap() {
   // Real-time bidirectional voice WebSocket proxy
   attachLiveVoiceBridge(server);
 
-  if (!IS_PROD) {
+  if (API_ONLY) {
+    // Static assets are served by Netlify's CDN.
+  } else if (!IS_PROD) {
+    const { createServer: createViteServer } = await import('vite');
     const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
+      root: import.meta.dirname ?? process.cwd(),
       server: {
         middlewareMode: { server },
         hmr: !hmrDisabled,

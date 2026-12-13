@@ -33,11 +33,16 @@ export function isGeminiConfigured(): boolean {
 
 const initialKey = resolveGeminiApiKey();
 
+// On Netlify, AI Gateway injects GEMINI_API_KEY together with GOOGLE_GEMINI_BASE_URL.
+// When a custom key is configured instead, the base URL is absent and calls go directly to Google.
+const gatewayBaseUrl = (process.env.GOOGLE_GEMINI_BASE_URL || '').trim() || undefined;
+
 // Module-scope shared @google/genai clients (never recreated per request)
 export const ai = initialKey
   ? new GoogleGenAI({
       apiKey: initialKey,
       httpOptions: {
+        ...(gatewayBaseUrl ? { baseUrl: gatewayBaseUrl } : {}),
         headers: {
           'User-Agent': 'aistudio-build',
         },
