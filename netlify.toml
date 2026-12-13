@@ -1,0 +1,11 @@
+[build]
+  base = "untitled-dec-12-2026-5-35-22-am"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Locally, the Express server (netlify/server) serves the frontend through Vite middleware.
+[dev]
+  framework = "#static"
